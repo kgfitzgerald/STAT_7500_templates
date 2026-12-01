@@ -9,11 +9,7 @@ format:
 jupyter: python3
 ---
 
-**How to use this file.** Keep it open in Positron during class.
 
-- **Demo** sections: type along with me. Some code is already here so you can focus on the new parts.
-- **Try it** and **Your turn**: work on these when I say go.
-- Tasks are labeled **Core** (everyone), **Stretch** (a twist), and **Experienced** (if you already know Python).
 
 **Before you start:**
 
@@ -21,11 +17,7 @@ jupyter: python3
 - You need `data/penguins.csv`, `data/hotels.csv`, and `data/Phillies_2025.xlsx` in your `STAT_7500/data` folder (all from earlier weeks).
 - Run cells with **Cmd/Ctrl + Enter**; put your cursor on the `def` line to run a whole function. Use one cell per question or labeled `print()`s so answers show up when you render.
 
-::: callout-warning
-## If the Wi-Fi gives out
 
-Today's code talks to websites. If the network is down, skip to the **Wi-Fi plan B** section at the bottom: it loads saved copies of the same data from `data/week14_backup/` (download that folder from Brightspace/GitHub) so you can keep working.
-:::
 
 # Setup
 
