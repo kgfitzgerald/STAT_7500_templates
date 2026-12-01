@@ -1,0 +1,239 @@
+---
+title: "Week 14 Practice: Working with External Data"
+subtitle: "In-class file"
+author: "Your name here"
+format:
+  html:
+    toc: true
+    embed-resources: true
+jupyter: python3
+---
+
+**How to use this file.** Keep it open in Positron during class.
+
+- **Demo** sections: type along with me. Some code is already here so you can focus on the new parts.
+- **Try it** and **Your turn**: work on these when I say go.
+- Tasks are labeled **Core** (everyone), **Stretch** (a twist), and **Experienced** (if you already know Python).
+
+**Before you start:**
+
+- If you haven't yet, run `%pip install requests openpyxl lxml duckdb` in the Positron **Python console** (not this document), then restart the session (↻).
+- You need `data/penguins.csv`, `data/hotels.csv`, and `data/Phillies_2025.xlsx` in your `STAT_7500/data` folder (all from earlier weeks).
+- Run cells with **Cmd/Ctrl + Enter**; put your cursor on the `def` line to run a whole function. Use one cell per question or labeled `print()`s so answers show up when you render.
+
+::: callout-warning
+## If the Wi-Fi gives out
+
+Today's code talks to websites. If the network is down, skip to the **Wi-Fi plan B** section at the bottom: it loads saved copies of the same data from `data/week14_backup/` (download that folder from Brightspace/GitHub) so you can keep working.
+:::
+
+# Setup
+
+```{python}
+import io
+import json
+import os
+import time
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import requests
+
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
+```
+
+# Warm-up: a CSV from a URL
+
+```{python}
+url = ("https://raw.githubusercontent.com/allisonhorst/"
+       "palmerpenguins/main/inst/extdata/penguins.csv")
+
+# Mac users: if pd.read_csv(url) gives "SSL: CERTIFICATE_VERIFY_FAILED",
+# go to Finder > Applications > Python 3.14 > double-click
+# "Install Certificates.command", restart the Python session, and rerun.
+
+# Read the CSV from the URL, then read data/penguins.csv.
+# Do they have the same shape? Are they identical (.equals())?
+# your code here
+
+```
+
+# JSON warm-up
+
+The Week 10 sneak peek:
+
+```{python}
+forecast = {
+    "city": "Philadelphia",
+    "days": [
+        {"day": 1, "high": 55},
+        {"day": 2, "high": 58},
+    ],
+}
+```
+
+```{python}
+# Demo: pd.DataFrame(forecast["days"]) vs. pd.DataFrame(forecast),
+# then pd.json_normalize() with record_path and meta
+# your code here
+
+```
+
+# Demo 1: the Villanova forecast
+
+```{python}
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"   # the base URL: where to ask
+params = {
+    "latitude": 40.04,
+    "longitude": -75.34,
+    "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum",
+    "temperature_unit": "fahrenheit",
+    "precipitation_unit": "inch",
+    "timezone": "America/New_York",   # no forecast_days set, so the default: 7 days
+}
+```
+
+```{python}
+#| error: true
+# Demo: send the request; check resp.status_code
+# resp.text[:150] (just text), then resp.json() (a dict)
+# Dig in: type(data), data.keys(), data["daily_units"], data["daily"].keys()
+# Build a tidy DataFrame (rename, convert dates with pd.to_datetime)
+# your code here
+
+```
+
+# Demo 2: a function that checks its work
+
+```{python}
+# Demo: get_forecast(lat, lon, days=7) with raise_for_status()
+# Save the forecast with to_csv("data/vu_forecast.csv", index=False), then read it back
+# Then cache it: if the file exists read it, else download and save (os.path.exists)
+# your code here
+
+```
+
+# Try it: change the request
+
+Use the `get_forecast(lat, lon, days)` function from Demo 2. You only change what you pass in (the place and the number of days), not the function itself.
+
+To find a place's latitude and longitude, right-click it in Google Maps.
+
+**Core 1.** What's the forecast high **tomorrow** in your hometown (or anywhere you love)? Use `get_forecast(lat, lon)`.
+
+```{python}
+# your code here
+
+```
+
+**Core 2.** Over the next 7 days, which is warmer on average, Villanova or a city of your choice? By how much?
+
+```{python}
+# your code here
+
+```
+
+**Stretch.** Find a variable on Open-Meteo's [documentation page](https://open-meteo.com/en/docs) we haven't used (e.g., `wind_speed_10m_max`) and answer a question of your own. This one needs a new `params` dict, like Demo 1.
+
+**Experienced.** Save your result with `to_csv()`, then read it back with the dates as real dates.
+
+# Demo 3: an Excel workbook with many sheets
+
+```{python}
+# Demo: read every sheet with sheet_name=None. What type comes back?
+# Stack the sheets with pd.concat and a position column; validate row counts
+# your code here
+
+```
+
+# Demo 4: SQL with DuckDB
+
+```{python}
+import duckdb
+```
+
+```{python}
+# Demo: mean adr and count by hotel, straight from 'data/hotels.csv'
+# your code here
+
+```
+
+# Demo 5: clean a web table
+
+We'll scrape the 2024 Summer Olympics medal table from Wikipedia.
+
+```{python}
+#| error: true
+url = "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table"
+headers = {"User-Agent": "STAT7500-class-demo/1.0 (Villanova University course)"}
+
+pattern = r"[*‡†]|\[.*?\]|\s*\(.*?\)"      # symbols, [notes], (parentheses)
+```
+
+```{python}
+#| error: true
+# Demo: requests.get with headers, then pd.read_html(io.StringIO(page.text), match="Gold")
+# What type is the result? How many tables? Look at .head() and .tail().
+# Then clean it: lowercase the column names, rename noc to country, remove the symbols
+# with pattern, drop the Totals row and the rank column.
+# Does len() match the count in the Totals label?
+# your code here
+
+```
+
+**Discuss.** For each, would you scrape it? What would you check first?
+
+1. A Wikipedia table of Olympic medals, for a class project
+2. Every public LinkedIn profile from our class, to study career paths
+3. Rate My Professors reviews of Villanova faculty
+4. Philadelphia's open-data portal, which offers a download button *and* an API
+
+*Your notes:*
+
+# Demo 6: do the names match?
+
+A small table I typed (like the second table you might type for the Challenge):
+
+```{python}
+hosts = pd.DataFrame({
+    "country": ["Australia", "Greece", "China", "United Kingdom",
+                "Brazil", "Japan", "France"],
+    "host_year": [2000, 2004, 2008, 2012, 2016, 2020, 2024],
+})
+```
+
+```{python}
+#| error: true
+# Demo: predict, then hosts.merge(medals_2024, on="country", how="left", indicator=True)
+# Which hosts didn't match? Fix the name with .replace({...}),
+# then re-check with validate="one_to_one" and an assert.
+# your code here
+
+```
+
+# Your turn: scrape, clean, and match
+
+Use a different Games: the 2022 Winter Olympics medal table, at `https://en.wikipedia.org/wiki/2022_Winter_Olympics_medal_table`.
+
+1. Scrape it with `requests` and `pd.read_html()`. How many tables did you get, and which one is the medal table?
+2. Clean it with your Demo 5 steps. Check the top **and** the bottom. Does `len()` match the Totals label?
+3. **Predict**, then check: how many countries won medals at both the 2022 Winter and 2024 Summer Games? Use `merge(..., how="outer", indicator=True)`.
+4. Look at every name that didn't match. Is it a spelling difference, not in the other table, not a country, or a judgment call? Fix the spelling ones with a dictionary, and say why you left the rest.
+5. Save your cleaned Winter table to `data/` and fill in the provenance note below.
+
+> **Data source.**
+> **Date accessed.**
+> **Method.**
+
+```{python}
+#| error: true
+# your code here
+
+```
+
+
+
+
